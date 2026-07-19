@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>暖心回饋書產生器|會後心靈藍圖</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+  :root{
+    /* 靜謐書店感:深咖啡(帶灰調)× 暖白,暖橘點綴 */
+    --bg1:#f6f2eb; --bg2:#f1ece3; --bg3:#e9e2d6;
+    --card:#fbf8f2; --paper:#faf6ee;
+    --ink:#4b4038; --ink-soft:#8c7f72; --milk:#cfc4b5; --milk-deep:#6e6053;
+    --coffee:#3e352d; --coffee-soft:#5a4e44;
+    --orange:#cf8250; --orange-deep:#b96e3c;   /* 暖橘點綴 */
+    --line:#e3dccf;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family:"Iansui","Noto Serif TC","Songti TC","PMingLiU","Microsoft JhengHei",serif;
+    color:var(--ink);
+    background:linear-gradient(165deg,var(--bg1) 0%,var(--bg2) 55%,var(--bg3) 100%);
+    min-height:100vh; padding:28px 16px 60px;
+  }
+  .wrap{max-width:780px; margin:0 auto;}
+  header{text-align:center; margin-bottom:24px;}
+  h1{font-size:26px; font-weight:700; letter-spacing:4px; margin-top:10px; color:var(--ink);}
+  h1 em{font-style:normal; color:var(--orange-deep);}
+  .sub{margin-top:8px; font-size:14px; color:var(--ink-soft); letter-spacing:1.5px; line-height:1.8;}
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:20px;
+    padding:26px 24px; box-shadow:0 10px 28px rgba(150,120,85,.13);
+    margin-bottom:22px;
+  }
+  .step{display:flex; align-items:center; gap:10px; margin-bottom:8px;}
+  .stepnum{
+    width:26px; height:26px; border-radius:50%; background:var(--orange); color:#fff;
+    display:flex; align-items:center; justify-content:center; font-size:13.5px; flex-shrink:0;
+    font-family:Georgia,serif;
+  }
+  .field{margin-bottom:24px;}
+  label.f{font-size:15.5px; font-weight:700; letter-spacing:2px; color:var(--ink);}
+  .tip{font-size:12.5px; color:var(--ink-soft); letter-spacing:.5px; margin:2px 0 8px 36px; line-height:1.7;}
+  input[type=text], textarea, select{
+    width:100%; border:1.5px solid var(--line); border-radius:11px;
+    padding:10px 12px; font-size:15px; font-family:inherit; color:var(--ink);
+    background:#fffdf8; outline:none; transition:border .2s;
+  }
+  input[type=text]:focus, textarea:focus, select:focus{border-color:var(--orange);}
+  textarea{resize:vertical; line-height:1.8;}
+  ::placeholder{color:#b0a494;}
+  .indent{margin-left:36px;}
+  @media (max-width:560px){ .indent{margin-left:0;} .tip{margin-left:0;} }
+  .row2{display:flex; gap:10px;}
+  .row2 > *{flex:1;}
+  .stack > * {margin-bottom:8px;}
+  .chips{display:flex; flex-wrap:wrap; gap:8px;}
+  .chip{
+    padding:8px 16px; border-radius:999px; border:1.5px solid var(--milk);
+    background:#fffdf8; font-size:14px; cursor:pointer; letter-spacing:1px;
+    color:var(--ink-soft); transition:all .15s; user-select:none;
+  }
+  .chip.on{background:var(--orange); border-color:var(--orange); color:#fff;}
+  .cardslot{
+    border:1.5px solid var(--line); border-radius:13px; padding:12px;
+    margin-bottom:10px; background:#fffdf9;
+  }
+  .cardslot .top{display:flex; gap:8px; align-items:center; margin-bottom:8px;}
+  .cardslot select{flex:1;}
+  .pos{display:flex; border:1.5px solid var(--line); border-radius:999px; overflow:hidden; flex-shrink:0;}
+  .pos span{padding:7px 13px; font-size:13px; cursor:pointer; color:var(--ink-soft); background:#fffdf8; letter-spacing:1px; user-select:none;}
+  .pos span.on{background:var(--milk-deep); color:#fff;}
+  .del{border:none; background:none; color:#b8ab9b; font-size:18px; cursor:pointer; padding:4px 6px; flex-shrink:0;}
+  .del:hover{color:var(--orange-deep);}
+  .addcard{
+    border:1.5px dashed var(--orange); color:var(--orange-deep); background:none;
+    border-radius:11px; padding:8px 16px; font-size:14px; cursor:pointer;
+    font-family:inherit; letter-spacing:1px;
+  }
+  .btn{
+    display:block; width:100%; border:none; border-radius:13px; padding:16px;
+    font-size:17.5px; font-weight:700; letter-spacing:4px; cursor:pointer; font-family:inherit;
+    background:linear-gradient(120deg,var(--orange) 0%,var(--milk-deep) 100%); color:#fff;
+    box-shadow:0 8px 20px rgba(90,78,68,.3); transition:transform .12s;
+  }
+  .btn:hover{transform:translateY(-1px);}
+
+  /* ---------- 回饋書 ---------- */
+  #letterWrap{display:none;}
+  #letter{
+    background:var(--paper);
+    border:1.5px solid #d8cec0; border-radius:4px;
+    padding:46px 42px 38px; position:relative;
+    box-shadow:0 16px 44px rgba(140,105,70,.2);
+  }
+  #letter::before{
+    content:""; position:absolute; inset:11px;
+    border:1px solid #e0d8ca; border-radius:2px; pointer-events:none;
+  }
+  .lt-head{text-align:center; margin-bottom:8px; position:relative;}
+  .lt-title{font-size:25px; font-weight:700; letter-spacing:10px; color:var(--ink); margin:10px 0 4px;}
+  .lt-date{font-size:12.5px; color:var(--ink-soft); letter-spacing:3px;}
+  .lt-dear{font-size:16px; letter-spacing:1px; margin:18px 0 6px; position:relative;}
+  .lt-sec{margin-top:18px; position:relative;}
+  .lt-sec h3{
+    font-size:14.5px; font-weight:700; letter-spacing:3px; color:var(--orange-deep);
+    display:flex; align-items:center; gap:8px; margin-bottom:7px;
+  }
+  .lt-sec h3::after{content:""; flex:1; height:1px; background:linear-gradient(90deg,#ddd4c5,transparent);}
+  .lt-sec p{font-size:14.8px; line-height:2.05; letter-spacing:.6px; text-align:justify;}
+  .lt-sec .lbl{color:var(--milk-deep); font-weight:700;}
+  .lt-sec ol{margin-left:1.4em;}
+  .lt-sec ol li{font-size:14.8px; line-height:2.05; letter-spacing:.6px; margin-bottom:2px;}
+  .lt-sign{margin-top:24px; text-align:right; font-size:14.5px; color:var(--ink-soft); letter-spacing:2px; line-height:1.9; position:relative;}
+  .lt-foot{text-align:center; margin-top:14px; position:relative;}
+  .outbar{display:flex; gap:10px; margin-top:16px; align-items:center; flex-wrap:wrap;}
+  .mini{
+    border:1.5px solid var(--orange); background:#fff; color:var(--orange-deep);
+    border-radius:999px; padding:9px 20px; font-size:14px; cursor:pointer;
+    font-family:inherit; letter-spacing:1.5px; transition:all .15s;
+  }
+  .mini:hover{background:var(--orange); color:#fff;}
+  .count{margin-left:auto; font-size:13px; color:var(--ink-soft); letter-spacing:1px;}
+  .hint{font-size:12.5px; color:var(--ink-soft); margin-top:8px; letter-spacing:.5px; line-height:1.7;}
+  .toast{
+    position:fixed; left:50%; bottom:34px; transform:translateX(-50%) translateY(20px);
+    background:var(--orange-deep); color:#fff; padding:10px 24px; border-radius:999px;
+    font-size:14px; letter-spacing:2px; opacity:0; pointer-events:none; transition:all .3s; z-index:9;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+  footer{text-align:center; margin-top:30px; font-size:12.5px; color:#a3968a; letter-spacing:2px;}
+  .lineart{display:block; margin:0 auto;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <!-- 靜謐書店感手繪線條插畫:書堆、咖啡與月亮 -->
+    <svg class="lineart" width="210" height="80" viewBox="0 0 210 80" fill="none" stroke="#7d7060" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="58" y="30" width="11" height="32" rx="1.5"/>
+      <rect x="71" y="26" width="12" height="36" rx="1.5"/>
+      <path d="M85 62 l8 -34 10 2.4 -8 34 z"/>
+      <path d="M62 38 h3 M75 34 h4"/>
+      <path d="M118 46 h24 l-2.5 14 a4 4 0 0 1 -4 3 h-11 a4 4 0 0 1 -4 -3 z"/>
+      <path d="M142 49 q8 0 7 6 t-9 4"/>
+      <path d="M124 40 q-2 -4 1 -7 M131 40 q-2 -4 1 -7" stroke="#cf8250"/>
+      <path d="M40 66 h130" stroke="#d8cec0" stroke-dasharray="2 6"/>
+      <path d="M162 22 a9 9 0 1 0 6 16 a7 7 0 1 1 -6 -16"/>
+      <path d="M44 16 l1.6 3.4 3.6 .6 -2.6 2.5 .7 3.6 -3.3 -1.7 -3.3 1.7 .7 -3.6 -2.6 -2.5 3.6 -.6 z" stroke="#cf8250"/>
+      <circle cx="103" cy="14" r="1.3" fill="#cf8250" stroke="none"/>
+    </svg>
+    <h1>暖心<em>回饋書</em>產生器</h1>
+    <div class="sub">占卜結束後,為個案生成一份值得收藏的暖心回饋<br>填入今天的訊息,讓文字替你把溫度留下來</div>
+  </header>
+
+  <div class="card">
+    <div class="field">
+      <div class="step"><span class="stepnum">✦</span><label class="f">個案稱呼與占卜師署名</label></div>
+      <div class="row2 indent">
+        <input type="text" id="name" placeholder="個案稱呼,例如:小婷">
+        <input type="text" id="reader" placeholder="占卜師署名,例如:Luna(可留空)">
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="step"><span class="stepnum">1</span><label class="f">今天的問題</label></div>
+      <div class="tip">個案今天最想問的事,會寫進回饋書的開頭</div>
+      <div class="indent"><textarea id="question" rows="2" placeholder="例如:這段關係還值得繼續走下去嗎?"></textarea></div>
+    </div>
+
+    <div class="field">
+      <div class="step"><span class="stepnum">2</span><label class="f">使用的牌陣</label></div>
+      <div class="indent">
+        <select id="spread">
+          <option value="單張指引牌陣">單張指引</option>
+          <option value="三張牌牌陣(過去・現在・未來)" selected>三張牌(過去・現在・未來)</option>
+          <option value="三張牌牌陣(現況・阻礙・建議)">三張牌(現況・阻礙・建議)</option>
+          <option value="聖三角牌陣">聖三角</option>
+          <option value="二選一牌陣">二選一</option>
+          <option value="關係合盤牌陣">關係合盤</option>
+          <option value="六芒星牌陣">六芒星</option>
+          <option value="凱爾特十字牌陣">凱爾特十字</option>
+          <option value="__custom__">其他(自行輸入)</option>
+        </select>
+        <input type="text" id="spreadCustom" placeholder="輸入牌陣名稱" style="display:none; margin-top:8px;">
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="step"><span class="stepnum">3</span><label class="f">抽到的牌與你的詮釋</label></div>
+      <div class="tip">偉特塔羅 78 張。「我的詮釋」寫一句就好;留空會自動帶入該牌的暖心牌義</div>
+      <div class="indent">
+        <div id="cardSlots"></div>
+        <button class="addcard" id="addCard">＋ 再加一張牌</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="step"><span class="stepnum">4</span><label class="f">今日談完的綜合分析與整合</label></div>
+      <div class="tip">你在會談尾聲給出的整體整理,一到三句即可</div>
+      <div class="indent"><textarea id="analysis" rows="3" placeholder="例如:這段時間的卡關,其實是在幫你篩選真正重要的人;你已經比半年前更懂得為自己設界線了。"></textarea></div>
+    </div>
+
+    <div class="field">
+      <div class="step"><span class="stepnum">5</span><label class="f">釐清的方向・亮點・盲點</label></div>
+      <div class="tip">留空的欄位不會出現在回饋書中</div>
+      <div class="indent stack">
+        <input type="text" id="direction" placeholder="這次占卜釐清的方向,例如:把重心從「他怎麼想」拉回「我想要什麼」">
+        <input type="text" id="light" placeholder="個案的亮點,例如:你其實一直很清楚自己的底線,也有勇氣說出來">
+        <input type="text" id="blind" placeholder="關鍵盲點(溫柔提醒),例如:習慣先照顧別人的感受,常常忘了自己也需要被照顧">
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="step"><span class="stepnum">6</span><label class="f">我想給你的祝福</label></div>
+      <div class="tip">最多選兩個方向,會化成一段祝福文字</div>
+      <div class="indent"><div class="chips" id="powers"></div></div>
+    </div>
+
+    <div class="field">
+      <div class="step"><span class="stepnum">7</span><label class="f">出發的第一個小行動</label></div>
+      <div class="tip">今天就能開始的一小步;留空會自動送上一個溫柔的小練習</div>
+      <div class="indent"><input type="text" id="firstAction" placeholder="例如:今晚睡前,把今天最觸動你的一句話寫下來"></div>
+    </div>
+
+    <div class="field">
+      <div class="step"><span class="stepnum">8</span><label class="f">未來三個月的三個行動指引</label></div>
+      <div class="tip">留空的會自動補上合適的行動建議</div>
+      <div class="indent stack">
+        <input type="text" id="act1" placeholder="行動指引一">
+        <input type="text" id="act2" placeholder="行動指引二">
+        <input type="text" id="act3" placeholder="行動指引三">
+      </div>
+    </div>
+
+    <button class="btn" id="gen">☕ 一鍵生成暖心回饋書</button>
+  </div>
+
+  <div id="letterWrap">
+    <div id="letter">
+      <div class="lt-head">
+        <svg class="lineart" width="160" height="46" viewBox="0 0 160 46" fill="none" stroke="#7d7060" stroke-width="1.5" stroke-linecap="round">
+          <path d="M80 8 a13 13 0 1 0 9 24 a10 10 0 1 1 -9 -24"/>
+          <path d="M20 34 h36 M104 34 h36" stroke="#d8cec0" stroke-dasharray="2 5"/>
+          <path d="M120 12 l1.6 3.4 3.6 .6 -2.6 2.5 .7 3.6 -3.3 -1.7 -3.3 1.7 .7 -3.6 -2.6 -2.5 3.6 -.6 z" stroke="#cf8250"/>
+          <circle cx="38" cy="14" r="1.2" fill="#cf8250" stroke="none"/>
+        </svg>
+        <div class="lt-title">暖心回饋書</div>
+        <div class="lt-date" id="ltDate"></div>
+      </div>
+      <div class="lt-dear" id="ltDear"></div>
+      <div id="ltSections"></div>
+      <div class="lt-sign" id="ltSign"></div>
+      <div class="lt-foot">
+        <svg class="lineart" width="140" height="30" viewBox="0 0 140 30" fill="none" stroke="#8c7f72" stroke-width="1.4" stroke-linecap="round">
+          <path d="M70 24 q-3 -9 1 -18 M70 24 q-7 -5 -11 -11 M70 24 q8 -4 11 -10"/>
+          <path d="M14 20 h34 M92 20 h34" stroke="#d8cec0" stroke-dasharray="2 5"/>
+        </svg>
+      </div>
+    </div>
+    <div class="outbar">
+      <button class="mini" id="regen">🔄 換個寫法</button>
+      <button class="mini" id="copy">📋 複製文字</button>
+      <button class="mini" id="save">🖼 存成圖片</button>
+      <span class="count" id="count"></span>
+    </div>
+    <div class="hint">「複製文字」可直接貼進 Email、LINE 或 IG 私訊;「存成圖片」會把整張回饋書存成一張圖,讓個案好好收藏。寄出前記得再讀一次,加上只有你們知道的小細節,會更貼心。</div>
+  </div>
+
+  <footer>🌿 會後心靈藍圖|願每一份回饋,都成為個案路上的微光 🌿</footer>
+</div>
+<div class="toast" id="toast">已完成 💌</div>
+
+<script>
+/* ---------- 偉特塔羅 78 張牌資料(u=正位暖心牌義 r=逆位暖心牌義) ---------- */
+const DECK = [
+ {g:"大阿爾克那", cards:[
+  {n:"0 愚者",u:"帶著初心與好奇出發,未知裡藏著祝福",r:"先安頓好腳步,再出發也不遲"},
+  {n:"I 魔術師",u:"你已擁有創造所需的一切資源",r:"把散落的能量收攏,專注會帶來力量"},
+  {n:"II 女祭司",u:"靜下來,你的直覺正在對你說話",r:"別急著向外找答案,先聽聽內心的聲音"},
+  {n:"III 皇后",u:"允許自己被滋養,豐盛正在靠近",r:"記得先溫柔照顧自己,再去照顧世界"},
+  {n:"IV 皇帝",u:"為自己建立穩固的秩序與界線",r:"放下過度的控制,讓事情有呼吸的空間"},
+  {n:"V 教皇",u:"值得信任的指引與支持就在身邊",r:"你可以走出自己的路,不必事事符合期待"},
+  {n:"VI 戀人",u:"跟隨心的選擇,關係正走向和諧",r:"選擇之前,先誠實面對自己真正想要的"},
+  {n:"VII 戰車",u:"意志堅定地前進,你比想像中更有力量",r:"先讓內在的拉扯和解,再全速前行"},
+  {n:"VIII 力量",u:"溫柔而堅定,是你此刻最大的力量",r:"接納自己的脆弱,那也是勇敢的一部分"},
+  {n:"IX 隱者",u:"給自己一段安靜的時光,答案會浮現",r:"別把自己關太久,適時讓光照進來"},
+  {n:"X 命運之輪",u:"轉機正在發生,順著流走就好",r:"變動只是過程,穩住核心就不會迷失"},
+  {n:"XI 正義",u:"誠實與平衡會帶你到對的位置",r:"對自己公平一點,別把責任全往身上扛"},
+  {n:"XII 倒吊人",u:"換個角度,困住你的正在教會你",r:"該放手的執著,放下後會更輕盈"},
+  {n:"XIII 死神",u:"一段結束,正騰出空間迎接新生",r:"允許告別慢慢完成,不必勉強立刻放下"},
+  {n:"XIV 節制",u:"慢慢來,平衡與療癒正在發生",r:"別逼自己太緊,把節奏調回來就好"},
+  {n:"XV 惡魔",u:"看見束縛的存在,就是解開的開始",r:"你正在鬆開綑綁,自由比想像中近"},
+  {n:"XVI 高塔",u:"崩落的是不再適合的,留下的是真實",r:"驚擾漸息,重建的力量正在聚集"},
+  {n:"XVII 星星",u:"希望之光已亮起,請繼續相信",r:"希望沒有消失,只是需要你重新抬頭看見"},
+  {n:"XVIII 月亮",u:"不安裡藏著訊息,溫柔陪伴自己的情緒",r:"迷霧正在散去,真相會慢慢清晰"},
+  {n:"XIX 太陽",u:"喜悅與成功正大方地朝你走來",r:"陽光仍在,只是被雲暫時遮住了"},
+  {n:"XX 審判",u:"回應內心的召喚,重生的時刻到了",r:"別用過去審判自己,你已經不一樣了"},
+  {n:"XXI 世界",u:"一個圓滿的完成,值得好好慶祝",r:"最後一哩路,補上缺角就能圓滿"}
+ ]},
+ {g:"權杖 Wands", cards:[
+  {n:"權杖一",u:"新的熱情正在點燃,大膽開始吧",r:"火苗還在,先找回讓你心動的原因"},
+  {n:"權杖二",u:"站高一點看世界,計畫值得展開",r:"別困在觀望,小小的一步就能破局"},
+  {n:"權杖三",u:"你播下的種子,正在遠方發芽",r:"進度慢一點沒關係,方向對了就好"},
+  {n:"權杖四",u:"值得慶祝的穩定與歸屬正在成形",r:"安定感,要先從安頓自己開始"},
+  {n:"權杖五",u:"碰撞是磨合的過程,不是你的錯",r:"紛擾正在平息,把力氣留給重要的事"},
+  {n:"權杖六",u:"你的努力值得被看見與肯定",r:"沒有掌聲時,也請記得肯定自己"},
+  {n:"權杖七",u:"站穩立場,你有能力守住重要的東西",r:"不必事事迎戰,選擇值得的戰場"},
+  {n:"權杖八",u:"事情正快速推進,好消息在路上",r:"稍安勿躁,時機到了自然水到渠成"},
+  {n:"權杖九",u:"再撐一下,你已經走了這麼遠",r:"放下戒備,你可以允許自己休息"},
+  {n:"權杖十",u:"重擔將卸,學著把責任分出去",r:"你不必一個人扛,求助也是一種勇敢"},
+  {n:"權杖侍者",u:"帶著玩心探索,新可能正在招手",r:"熱情需要落地,給想法一個具體起點"},
+  {n:"權杖騎士",u:"衝勁十足的時刻,勇敢行動吧",r:"熱血之外,記得替自己留個緩衝"},
+  {n:"權杖皇后",u:"自信發光的你,本身就是溫暖的火",r:"先把自己的火照顧好,再去溫暖別人"},
+  {n:"權杖國王",u:"你有帶領局面的視野與魅力",r:"放慢主導的手,聆聽會讓你更有力量"}
+ ]},
+ {g:"聖杯 Cups", cards:[
+  {n:"聖杯一",u:"心正在被重新打開,愛正在流動",r:"情感需要出口,允許自己表達感受"},
+  {n:"聖杯二",u:"一段真誠的連結正在建立",r:"關係的小失衡,坦誠溝通就能修復"},
+  {n:"聖杯三",u:"與懂你的人相聚,喜悅會加倍",r:"熱鬧之後,也記得留時間給自己"},
+  {n:"聖杯四",u:"重新看看眼前,被忽略的禮物還在",r:"倦怠正在退去,心會重新對世界好奇"},
+  {n:"聖杯五",u:"允許悲傷存在,身後仍有滿著的杯子",r:"你正慢慢走出失落,前方有新的開始"},
+  {n:"聖杯六",u:"美好的回憶是資源,不是枷鎖",r:"謝謝過去,然後把目光還給現在"},
+  {n:"聖杯七",u:"選項很多,聽心的聲音做決定",r:"迷霧散去,你會越來越清楚要什麼"},
+  {n:"聖杯八",u:"離開不再滋養你的,是勇敢不是逃避",r:"走與留之間,先問自己心安在哪裡"},
+  {n:"聖杯九",u:"願望正在實現的路上,好好享受",r:"滿足不必外求,你擁有的比想像多"},
+  {n:"聖杯十",u:"情感的圓滿與歸屬正在你身邊",r:"幸福不必完美,真實相處就很珍貴"},
+  {n:"聖杯侍者",u:"讓感受自由流動,驚喜正悄悄靠近",r:"情緒起伏是訊息,溫柔接住自己"},
+  {n:"聖杯騎士",u:"浪漫與心意正朝你緩緩而來",r:"美好的想像,需要一點行動來實現"},
+  {n:"聖杯皇后",u:"你的溫柔與同理,是療癒的天賦",r:"照顧別人之前,先傾聽自己的心"},
+  {n:"聖杯國王",u:"在情緒的海上,你能穩穩掌舵",r:"你可以感性,不必總是故作堅強"}
+ ]},
+ {g:"寶劍 Swords", cards:[
+  {n:"寶劍一",u:"思緒清明,真相與突破正在眼前",r:"想法混亂時,先停一停再下判斷"},
+  {n:"寶劍二",u:"僵局之中,閉上眼聽聽心怎麼說",r:"蒙眼的布正在鬆開,你可以做出選擇"},
+  {n:"寶劍三",u:"心痛是真實的,請允許自己好好難過",r:"傷口正在癒合,你比昨天更完整"},
+  {n:"寶劍四",u:"這是休息的季節,停下來不是落後",r:"休息夠了,能量正回到你身上"},
+  {n:"寶劍五",u:"有些勝負不值得,退一步是智慧",r:"放下爭執的重量,和解先從自己開始"},
+  {n:"寶劍六",u:"你正航向更平靜的水域",r:"過渡期慢慢走,舊的牽絆終會鬆開"},
+  {n:"寶劍七",u:"聰明行事,也記得對自己誠實",r:"真相浮現,坦然面對會更自由"},
+  {n:"寶劍八",u:"束縛多半來自想法,你其實可以移動",r:"你正在鬆綁自己,自由一步步靠近"},
+  {n:"寶劍九",u:"夜裡的擔憂,天亮後多半比想像小",r:"焦慮正在退潮,你會重新睡得安穩"},
+  {n:"寶劍十",u:"谷底已至,接下來每一步都是向上",r:"最壞的已過去,黎明正在升起"},
+  {n:"寶劍侍者",u:"保持好奇與覺察,清晰就是力量",r:"先查證再行動,別讓紛擾攪亂心"},
+  {n:"寶劍騎士",u:"目標明確,就全力以赴吧",r:"衝之前,先想清楚代價與方向"},
+  {n:"寶劍皇后",u:"清晰與界線,是你溫柔的鎧甲",r:"理性之餘,也允許心柔軟一下"},
+  {n:"寶劍國王",u:"冷靜與智慧會替你做出好決定",r:"別讓標準太嚴苛,對自己寬容一些"}
+ ]},
+ {g:"錢幣 Pentacles", cards:[
+  {n:"錢幣一",u:"實際的新機會正落到你手中",r:"機會還在醞釀,先把基礎打穩"},
+  {n:"錢幣二",u:"你正靈活地平衡著生活的多重角色",r:"太多球在空中,放下一顆也沒關係"},
+  {n:"錢幣三",u:"合作與專業,讓成果被好好看見",r:"磨合需要時間,你的用心不會白費"},
+  {n:"錢幣四",u:"你懂得守護資源,安全感正在累積",r:"鬆開緊握的手,流動才會帶來豐盛"},
+  {n:"錢幣五",u:"困頓中別忘了,門內始終有光與援手",r:"寒冬將盡,支持正在向你走來"},
+  {n:"錢幣六",u:"給予與接受的流動,讓豐盛循環",r:"付出之餘,也允許自己被幫助"},
+  {n:"錢幣七",u:"耐心等待,你栽種的正在成熟",r:"停下來檢視方向,調整後再出發"},
+  {n:"錢幣八",u:"專注打磨,你的努力正在成為專業",r:"別怕重複,每一次練習都算數"},
+  {n:"錢幣九",u:"你值得享受自己創造的豐盛",r:"獨立很好,也別忘了你值得被疼愛"},
+  {n:"錢幣十",u:"長久的安穩與傳承正在成形",r:"真正的富足,是關係與心的安定"},
+  {n:"錢幣侍者",u:"踏實學習,小小的開始會長成大樹",r:"別怕起步晚,現在開始剛剛好"},
+  {n:"錢幣騎士",u:"穩紮穩打,你的堅持終會抵達",r:"步調可以調整,別把自己困在慣性裡"},
+  {n:"錢幣皇后",u:"務實又溫暖的你,把生活過成沃土",r:"照顧世界之餘,留一塊沃土給自己"},
+  {n:"錢幣國王",u:"豐盛與穩定,是你長期耕耘的回報",r:"成就之外,記得富足也包括快樂"}
+ ]}
+];
+
+/* ---------- 祝福方向(最多選 2) ---------- */
+const POWERS = {
+ "勇氣與行動力":"願你記得,你的每一小步都算數。不必等到全然準備好,帶著今天獲得的勇氣先走一步,路就會在腳下展開。",
+ "安心與穩定":"願你在起伏的日子裡,找到屬於自己的安穩節奏。你已經做得很好了,請允許自己慢慢來,穩穩地走。",
+ "放下與釋懷":"願你溫柔地與過去道別。放下不是遺忘,而是把肩上的重量輕輕放下,騰出手來,擁抱正在走來的新事物。",
+ "自我肯定與價值":"願你越來越看見自己的好。你不需要成為誰,也不需要誰的認可,你本來的樣子,已經足夠珍貴。",
+ "耐心與信任":"願你信任時間的安排。有些答案需要慢慢熟成,此刻的等待不是空白,而是宇宙正在為你悄悄鋪路。",
+ "愛與連結":"願你記得,你值得被好好愛著。先把愛分一些給自己,你會發現,溫暖的關係也正朝你靠近。",
+ "清晰與決斷":"願你相信自己的判斷。答案其實早已在你心裡,牌卡只是替你把它照亮,請放心跟隨那份清晰前行。",
+ "豐盛與感恩":"願你看見身邊正在流動的豐盛。帶著感謝的心過日子,你所珍惜的,也會以各種方式回到你身上。"
+};
+
+/* ---------- 自動補位的行動建議 ---------- */
+const FIRST_ACTIONS = [
+ "今晚睡前,把今天最觸動你的一句話寫進手機備忘錄",
+ "為自己泡一杯溫熱的飲品,安靜地坐十分鐘,回想今天的訊息",
+ "把今天印象最深的一張牌記下來,這一週遇到猶豫時,想想它對你說的話",
+ "把今天最有感覺的一個詞寫在便利貼,貼在每天看得到的地方"
+];
+const THREE_MONTH = [
+ "每週留一段只屬於自己的安靜時光,和自己的心說說話",
+ "開始寫簡單的三行日記,記錄感受與小小的進步",
+ "每個月月底,回顧這個月為自己做過最溫柔的一件事",
+ "練習在想說「不」的時候,溫柔而堅定地說出口",
+ "每天睡前,對自己說一句感謝或肯定",
+ "安排一件一直想做卻沒做的小事,把它完成",
+ "減少一項讓你耗能的習慣,把時間還給自己",
+ "定期活動身體,散步或伸展都好,讓能量流動起來",
+ "三個月後,寫一封信給現在的自己,看看走了多遠"
+];
+
+/* ---------- 文案模板 ---------- */
+const OPENINGS = [
+ "謝謝你今天願意帶著心裡的牽掛,坐下來與牌卡好好對話。",
+ "今天能陪你一起攤開牌卡、梳理心緒,是一段很珍貴的緣分。",
+ "占卜結束後,想把今天的訊息整理成這份回饋,陪你慢慢消化、好好收藏。"
+];
+const Q_ECHO = [
+ "你帶來的問題是——「{q}」。這個問題能被你說出口,本身就是改變的開始。",
+ "關於你在意的「{q}」,牌卡給出了很溫柔的回應。",
+ "今天,我們一起為「{q}」尋找方向。"
+];
+const SPREAD_LEAD = [
+ "我們透過「{s}」為你展開訊息:",
+ "在「{s}」中,牌卡這樣對你說:",
+ "「{s}」為你揭開了這樣的圖景:"
+];
+const CARD_JOIN = ["","接著,","然後,","再來,","同時,","而後,","另外,","靜靜守候的是,","悄悄補上的是,","溫柔收尾的是,"];
+const CLOSINGS = [
+ "請記得,牌只是指出風向,真正掌舵的人一直是你。無論前路如何,你今天願意面對自己的樣子,已經非常勇敢。願今天的訊息,成為你接下來路上的一盞微光。✨",
+ "把答案放進心裡,把腳步交給時間,其餘的,交給宇宙溫柔的安排。期待下次相見時,聽你說說這段日子的故事。✨",
+ "改變不必一次到位,你只要記得:今天的你,已經朝自己想要的方向,靠近了一小步。願你被這份訊息溫柔接住,慢慢長出自己的力量。✨"
+];
+
+/* ---------- 表單建置 ---------- */
+const $ = id => document.getElementById(id);
+const pick = arr => arr[Math.floor(Math.random()*arr.length)];
+const CARD_MAP = {};
+DECK.forEach(g=>g.cards.forEach(c=>CARD_MAP[c.n]=c));
+
+let powersOn = [];
+const powersBox = $("powers");
+Object.keys(POWERS).forEach(p=>{
+  const c = document.createElement("span");
+  c.className = "chip"; c.textContent = p;
+  c.onclick = ()=>{
+    if(c.classList.contains("on")){
+      c.classList.remove("on"); powersOn = powersOn.filter(x=>x!==p);
+    }else if(powersOn.length < 2){
+      c.classList.add("on"); powersOn.push(p);
+    }
+  };
+  powersBox.appendChild(c);
+});
+
+$("spread").onchange = ()=>{
+  $("spreadCustom").style.display = $("spread").value==="__custom__" ? "block" : "none";
+};
+
+function cardSelectHTML(){
+  let h = '<option value="">— 選擇牌卡 —</option>';
+  DECK.forEach(g=>{
+    h += `<optgroup label="${g.g}">`;
+    g.cards.forEach(c=>{ h += `<option value="${c.n}">${c.n}</option>`; });
+    h += "</optgroup>";
+  });
+  return h;
+}
+function addSlot(){
+  const slots = $("cardSlots");
+  if(slots.children.length >= 10) return;
+  const box = document.createElement("div");
+  box.className = "cardslot";
+  box.innerHTML = `<div class="top">
+      <select>${cardSelectHTML()}</select>
+      <div class="pos"><span class="on" data-p="u">正位</span><span data-p="r">逆位</span></div>
+      <button class="del" title="移除">✕</button>
+    </div>
+    <input type="text" class="interp" placeholder="我的詮釋(一句話即可,留空自動帶入暖心牌義)">`;
+  box.querySelectorAll(".pos span").forEach(s=>{
+    s.onclick = ()=>{ box.querySelectorAll(".pos span").forEach(x=>x.classList.remove("on")); s.classList.add("on"); };
+  });
+  box.querySelector(".del").onclick = ()=>{ if(slots.children.length>1) box.remove(); };
+  slots.appendChild(box);
+}
+addSlot(); addSlot(); addSlot();
+$("addCard").onclick = addSlot;
+
+/* ---------- 生成邏輯 ---------- */
+function endPunct(s){
+  s = (s||"").trim();
+  if(!s) return s;
+  s = s.replace(/[,,、;;]$/,"");
+  return /[。!?!?…~」)]$/.test(s) ? s : s + "。";
+}
+function esc(s){
+  return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+function getCards(){
+  const out = [];
+  $("cardSlots").querySelectorAll(".cardslot").forEach(box=>{
+    const v = box.querySelector("select").value;
+    if(!v) return;
+    out.push({
+      card: CARD_MAP[v],
+      pos: box.querySelector(".pos span.on").dataset.p,
+      interp: box.querySelector(".interp").value.trim()
+    });
+  });
+  return out;
+}
+function pick3(arr){
+  const pool = [...arr];
+  const out = [];
+  while(out.length<3 && pool.length){
+    out.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
+  }
+  return out;
+}
+
+let plainText = "";
+
+function generate(){
+  const name = $("name").value.trim() || "親愛的你";
+  const q = $("question").value.trim().split(/\n/)[0]?.trim().replace(/[??]$/,"") || "";
+  let spread = $("spread").value;
+  if(spread==="__custom__") spread = $("spreadCustom").value.trim() || "自選牌陣";
+  const cards = getCards();
+  const analysis = $("analysis").value.trim();
+  const direction = $("direction").value.trim();
+  const light = $("light").value.trim();
+  const blind = $("blind").value.trim();
+  const firstAction = $("firstAction").value.trim() || pick(FIRST_ACTIONS);
+  let acts = [$("act1").value.trim(), $("act2").value.trim(), $("act3").value.trim()];
+  const autoActs = pick3(THREE_MONTH);
+  acts = acts.map((a,i)=> a || autoActs[i]);
+
+  /* --- 段落 1:綜合分析與整合 --- */
+  let s1 = pick(OPENINGS);
+  if(q) s1 += pick(Q_ECHO).replace("{q}", q);
+  if(cards.length){
+    s1 += pick(SPREAD_LEAD).replace("{s}", spread);
+    cards.forEach((c,i)=>{
+      const posTxt = c.pos==="u" ? "正位" : "逆位";
+      const msg = c.interp || (c.pos==="u" ? c.card.u : c.card.r);
+      s1 += `${CARD_JOIN[Math.min(i,CARD_JOIN.length-1)]}「${c.card.n}」(${posTxt})說著——${endPunct(msg)}`;
+    });
+  }
+  if(analysis) s1 += "整體而言," + endPunct(analysis);
+
+  /* --- 段落 2:釐清方向・亮點・盲點 --- */
+  const s2lines = [];
+  if(direction) s2lines.push(['釐清的方向', endPunct(direction)]);
+  if(light) s2lines.push(['你的亮點', endPunct(light)]);
+  if(blind) s2lines.push(['溫柔提醒的盲點', endPunct(blind)]);
+
+  /* --- 段落 3:祝福 --- */
+  const s3 = powersOn.length
+    ? powersOn.map(p=>POWERS[p]).join("")
+    : "願你把今天的訊息放在心上,在需要的時候,想起自己並不孤單。";
+
+  /* --- 段落 4/5 --- */
+  const s4 = endPunct(firstAction);
+  const s5 = acts.map(a=>endPunct(a));
+
+  /* --- 段落 6 --- */
+  const s6 = pick(CLOSINGS);
+
+  /* --- 組回饋書(畫面) --- */
+  const d = new Date();
+  const dateStr = `${d.getFullYear()} 年 ${d.getMonth()+1} 月 ${d.getDate()} 日`;
+  $("ltDate").textContent = dateStr;
+  $("ltDear").textContent = `親愛的${name}:`;
+
+  let html = "";
+  html += `<div class="lt-sec"><h3>☕ 今日的綜合整理</h3><p>${esc(s1)}</p></div>`;
+  if(s2lines.length){
+    html += `<div class="lt-sec"><h3>🔍 釐清與看見</h3><p>` +
+      s2lines.map(([l,t])=>`<span class="lbl">${l}:</span>${esc(t)}`).join("<br>") + `</p></div>`;
+  }
+  html += `<div class="lt-sec"><h3>🌷 我想給你的祝福</h3><p>${esc(s3)}</p></div>`;
+  html += `<div class="lt-sec"><h3>🌱 出發的第一個小行動</h3><p>${esc(s4)}</p></div>`;
+  html += `<div class="lt-sec"><h3>🗓 未來三個月,為自己做的三件事</h3><ol>` +
+    s5.map(a=>`<li>${esc(a)}</li>`).join("") + `</ol></div>`;
+  html += `<div class="lt-sec"><h3>✨ 暖心祝福</h3><p>${esc(s6)}</p></div>`;
+  $("ltSections").innerHTML = html;
+
+  const reader = $("reader").value.trim();
+  $("ltSign").textContent = reader ? `${reader} 敬上` : "";
+
+  /* --- 純文字版(複製用) --- */
+  plainText =
+`🌙 暖心回饋書 🌙
+${dateStr}
+
+親愛的${name}:
+
+☕ 今日的綜合整理
+${s1}
+` + (s2lines.length ? `
+🔍 釐清與看見
+${s2lines.map(([l,t])=>`・${l}:${t}`).join("\n")}
+` : "") + `
+🌷 我想給你的祝福
+${s3}
+
+🌱 出發的第一個小行動
+${s4}
+
+🗓 未來三個月,為自己做的三件事
+${s5.map((a,i)=>`${i+1}. ${a}`).join("\n")}
+
+✨ 暖心祝福
+${s6}` + (reader ? `
+
+${reader} 敬上` : "");
+
+  $("letterWrap").style.display = "block";
+  const len = plainText.replace(/\s/g,"").length;
+  $("count").textContent = `約 ${len} 字`;
+  $("letterWrap").scrollIntoView({behavior:"smooth"});
+}
+$("gen").onclick = generate;
+$("regen").onclick = generate;
+
+$("copy").onclick = async ()=>{
+  if(!plainText) return;
+  try{ await navigator.clipboard.writeText(plainText); }
+  catch(e){
+    const ta = document.createElement("textarea");
+    ta.value = plainText; document.body.appendChild(ta); ta.select();
+    document.execCommand("copy"); ta.remove();
+  }
+  showToast("已複製,準備寄出溫暖 💌");
+};
+
+$("save").onclick = ()=>{
+  if(typeof html2canvas === "undefined"){ showToast("圖片元件載入中,請稍後再試"); return; }
+  html2canvas($("letter"), {scale:2, backgroundColor:"#faf6ee"}).then(canvas=>{
+    const a = document.createElement("a");
+    const d = new Date();
+    a.download = `暖心回饋書_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,"0")}${String(d.getDate()).padStart(2,"0")}.png`;
+    a.href = canvas.toDataURL("image/png");
+    a.click();
+    showToast("圖片已下載 🖼");
+  });
+};
+
+function showToast(msg){
+  const toast = $("toast");
+  toast.textContent = msg;
+  toast.classList.add("show");
+  setTimeout(()=>toast.classList.remove("show"), 1800);
+}
+</script>
+</body>
+</html>
