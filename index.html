@@ -174,11 +174,14 @@
         <select id="spread">
           <option value="單張指引牌陣">單張指引</option>
           <option value="三張牌牌陣(過去・現在・未來)" selected>三張牌(過去・現在・未來)</option>
-          <option value="三張牌牌陣(現況・阻礙・建議)">三張牌(現況・阻礙・建議)</option>
           <option value="聖三角牌陣">聖三角</option>
+          <option value="三張牌牌陣(身・心・靈)">三張牌(身・心・靈)</option>
           <option value="二選一牌陣">二選一</option>
-          <option value="關係合盤牌陣">關係合盤</option>
+          <option value="四張牌關係牌陣">四張牌關係牌陣</option>
+          <option value="四張牌直指核心牌陣">四張牌直指核心牌陣</option>
           <option value="六芒星牌陣">六芒星</option>
+          <option value="六張牌目標牌陣">六張牌目標牌陣</option>
+          <option value="七張牌馬蹄鐵牌陣">七張牌馬蹄鐵牌陣</option>
           <option value="凱爾特十字牌陣">凱爾特十字</option>
           <option value="__custom__">其他(自行輸入)</option>
         </select>
@@ -406,6 +409,22 @@ const Q_ECHO = [
  "關於你在意的「{q}」,牌卡給出了很溫柔的回應。",
  "今天,我們一起為「{q}」尋找方向。"
 ];
+const ANALYSIS_TAIL = [
+ "這份看見很重要,值得你在接下來的日子裡放在心上,慢慢驗證、慢慢消化。",
+ "換句話說,現在的一切並不是原地打轉,而是在替下一步累積力量。",
+ "請把這段整理當成路標——它不是要你立刻改變,而是陪你確認自己走在對的方向上。"
+];
+const CLARIFY_TAIL = [
+ "方向與盲點從來不是評分,而是一張更清晰的地圖;帶著這份看見前行,你會走得更穩,也更靠近自己。",
+ "看見亮點,是為了記得自己的力量;看見盲點,是為了少走一些辛苦的路——兩者都是今天牌卡送你的禮物。",
+ "這些看見不是要你變成別人,而是邀請你更完整地成為自己;願你帶著它們,溫柔而篤定地往前走。"
+];
+const SYNTH = [
+ "把這幾張牌放在一起看,會發現它們其實在說同一件事:你正站在一個轉換的節點上,舊的模式正在鬆動,新的可能也悄悄冒出芽來。這不是偶然——是你這段時間累積的覺察,讓改變有了發生的空間。牌面反映的不是命定的答案,而是你此刻內在最真實的風景。",
+ "這幾張牌彼此呼應,像一段完整的對話:有的說出你的處境,有的映照你的心情,也有的指出前方的路。把它們串起來看,訊息其實很清楚——你早就知道自己要什麼,只是需要一點被肯定的勇氣。今天的牌,就是替你把心裡的聲音,大聲說了出來。",
+ "綜觀整個牌面,能量的流動是溫柔而向前的。眼前的課題並不是要為難你,而是邀請你長出新的力量;那些看似卡住的地方,往往正是即將鬆動的位置。你不需要一次把所有事情都解決,只要順著今天看見的方向,一步一步慢慢走,就已經足夠。",
+ "今天的牌面像一面鏡子,映出你這段時間的努力與疲憊,也映出你還沒完全看見的資源。困難是真實的,但你擁有的支持與韌性同樣真實。當你願意把目光從「還缺什麼」,慢慢移向「已經擁有什麼」,整個局面就會開始不一樣。"
+];
 const SPREAD_LEAD = [
  "我們透過「{s}」為你展開訊息:",
  "在「{s}」中,牌卡這樣對你說:",
@@ -477,7 +496,7 @@ function endPunct(s){
   s = (s||"").trim();
   if(!s) return s;
   s = s.replace(/[,,、;;]$/,"");
-  return /[。!?!?…~」)]$/.test(s) ? s : s + "。";
+  return /[。!?!?…~]$/.test(s) ? s : s + "。";
 }
 function esc(s){
   return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
@@ -532,13 +551,15 @@ function generate(){
       s1 += `${CARD_JOIN[Math.min(i,CARD_JOIN.length-1)]}「${c.card.n}」(${posTxt})說著——${endPunct(msg)}`;
     });
   }
-  if(analysis) s1 += "整體而言," + endPunct(analysis);
+  if(analysis) s1 += "整體而言," + endPunct(analysis) + pick(ANALYSIS_TAIL);
+  s1 += pick(SYNTH);
 
-  /* --- 段落 2:釐清方向・亮點・盲點 --- */
-  const s2lines = [];
-  if(direction) s2lines.push(['釐清的方向', endPunct(direction)]);
-  if(light) s2lines.push(['你的亮點', endPunct(light)]);
-  if(blind) s2lines.push(['溫柔提醒的盲點', endPunct(blind)]);
+  /* --- 段落 2:釐清與看見(整合成一段話) --- */
+  let s2 = "";
+  if(direction) s2 += "這次的占卜,為你釐清了方向——" + endPunct(direction);
+  if(light) s2 += (s2 ? "更珍貴的是,在對話的過程中," : "在今天的對話裡,") + "我看見了你的亮點:" + endPunct(light);
+  if(blind) s2 += "同時,也想溫柔提醒一個小小的盲點:" + endPunct(blind);
+  if(s2) s2 += pick(CLARIFY_TAIL);
 
   /* --- 段落 3:祝福 --- */
   const s3 = powersOn.length
@@ -560,9 +581,8 @@ function generate(){
 
   let html = "";
   html += `<div class="lt-sec"><h3>☕ 今日的綜合整理</h3><p>${esc(s1)}</p></div>`;
-  if(s2lines.length){
-    html += `<div class="lt-sec"><h3>🔍 釐清與看見</h3><p>` +
-      s2lines.map(([l,t])=>`<span class="lbl">${l}:</span>${esc(t)}`).join("<br>") + `</p></div>`;
+  if(s2){
+    html += `<div class="lt-sec"><h3>🔍 釐清與看見</h3><p>${esc(s2)}</p></div>`;
   }
   html += `<div class="lt-sec"><h3>🌷 我想給你的祝福</h3><p>${esc(s3)}</p></div>`;
   html += `<div class="lt-sec"><h3>🌱 出發的第一個小行動</h3><p>${esc(s4)}</p></div>`;
@@ -583,9 +603,9 @@ ${dateStr}
 
 ☕ 今日的綜合整理
 ${s1}
-` + (s2lines.length ? `
+` + (s2 ? `
 🔍 釐清與看見
-${s2lines.map(([l,t])=>`・${l}:${t}`).join("\n")}
+${s2}
 ` : "") + `
 🌷 我想給你的祝福
 ${s3}
